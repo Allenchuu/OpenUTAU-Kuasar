@@ -1,0 +1,385 @@
+diff --git a/OpenUtau.Core/SignalChain/AudioTap.cs b/OpenUtau.Core/SignalChain/AudioTap.cs
+new file mode 100644
+index 0000000..1091f71
+--- /dev/null
++++ b/OpenUtau.Core/SignalChain/AudioTap.cs
+@@ -0,0 +1,19 @@
++using System.Threading;
++
++namespace OpenUtau.Core.SignalChain {
++    /// <summary>Latest output samples, for the visualizer. Tearing is harmless here.</summary>
++    public static class AudioTap {
++        public static readonly float[] Samples = new float[1024];
++        private static int cursor;
++        private static int version;
++        public static int Version => Volatile.Read(ref version);
++
++        public static void Write(float[] buffer, int offset, int count) {
++            for (int i = offset; i + 1 < offset + count; i += 2) {
++                Samples[cursor] = (buffer[i] + buffer[i + 1]) * 0.5f;
++                cursor = (cursor + 1) % Samples.Length;
++            }
++            Volatile.Write(ref version, version + 1);
++        }
++    }
++}
+diff --git a/OpenUtau.Core/SignalChain/MasterAdapter.cs b/OpenUtau.Core/SignalChain/MasterAdapter.cs
+index d4691ab..7c51d09 100644
+--- a/OpenUtau.Core/SignalChain/MasterAdapter.cs
++++ b/OpenUtau.Core/SignalChain/MasterAdapter.cs
+@@ -1,4 +1,4 @@
+-﻿using System;
++using System;
+ using NAudio.Wave;
+ 
+ namespace OpenUtau.Core.SignalChain {
+@@ -37,6 +37,12 @@ class MasterAdapter : ISampleProvider {
+         }
+ 
+         public int Read(float[] buffer, int offset, int count) {
++            int read = ReadSource(buffer, offset, count);
++            AudioTap.Write(buffer, offset, read);
++            return read;
++        }
++
++        private int ReadSource(float[] buffer, int offset, int count) {
+             if (endPosition >= 0) {
+                 count = Math.Min(count, endPosition - position);
+                 if (count <= 0) {
+diff --git a/OpenUtau.Core/Util/Preferences.cs b/OpenUtau.Core/Util/Preferences.cs
+index 12e46cc..c1d5480 100644
+--- a/OpenUtau.Core/Util/Preferences.cs
++++ b/OpenUtau.Core/Util/Preferences.cs
+@@ -464,6 +464,10 @@ public class SerializablePreferences {
+             public bool ShowGhostNotes = true;
+             public bool NoteHoverGlow = true;
+             public bool ReduceAnimations = false;
++            public bool SnowEnabled = true;
++            public bool ShowVisualizer = true;
++            public bool NoteAnimations = true;
++            public int ButtonRoundness = 20;
+             public bool ShowPlaybackNoteHighlight = true;
+             public bool ShowPlaybackNoteBounce = false;
+             /// <summary>When true, piano-roll notes (including rests/triggers) are drawn with a border stroke.</summary>
+diff --git a/OpenUtau/App.axaml b/OpenUtau/App.axaml
+index ddadc9a..2ab02c3 100644
+--- a/OpenUtau/App.axaml
++++ b/OpenUtau/App.axaml
+@@ -57,6 +57,7 @@
+       <ResourceInclude x:Key="themes-light" Source="/Colors/LightTheme.axaml"/>
+       <ResourceInclude x:Key="themes-custom" Source="/Colors/CustomTheme.axaml"/>
+       <x:Double x:Key="UiScale">1.0</x:Double>
++      <CornerRadius x:Key="M3ButtonCorner">20</CornerRadius>
+       <ResourceDictionary.MergedDictionaries>
+         <ResourceInclude Source="/Colors/Brushes.axaml"/>
+       </ResourceDictionary.MergedDictionaries>
+diff --git a/OpenUtau/App.axaml.cs b/OpenUtau/App.axaml.cs
+index 0cab066..c1891ea 100644
+--- a/OpenUtau/App.axaml.cs
++++ b/OpenUtau/App.axaml.cs
+@@ -15,6 +15,13 @@
+ 
+ namespace OpenUtau.App {
+     public class App : Application {
++        public static void ApplyShape() {
++            if (Current != null) {
++                Current.Resources["M3ButtonCorner"] = new Avalonia.CornerRadius(
++                    Core.Util.Preferences.Default.ButtonRoundness);
++            }
++        }
++
+         public override void Initialize() {
+             Log.Information("Initializing application.");
+             AvaloniaXamlLoader.Load(this);
+diff --git a/OpenUtau/Controls/AudioVisualizer.cs b/OpenUtau/Controls/AudioVisualizer.cs
+new file mode 100644
+index 0000000..c9bf1f4
+--- /dev/null
++++ b/OpenUtau/Controls/AudioVisualizer.cs
+@@ -0,0 +1,76 @@
++using System;
++using Avalonia;
++using Avalonia.Controls;
++using Avalonia.Media;
++using Avalonia.Threading;
++using OpenUtau.Core.SignalChain;
++
++namespace OpenUtau.App.Controls {
++    /// <summary>Rounded spectrum bars along the bottom of the window.</summary>
++    public class AudioVisualizer : Control {
++        private const int Bands = 32;
++        private readonly double[] levels = new double[Bands];
++        private readonly DispatcherTimer timer;
++        private int lastVersion;
++
++        public AudioVisualizer() {
++            IsHitTestVisible = false;
++            timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
++            timer.Tick += (_, _) => Update();
++        }
++
++        private void Update() {
++            int version = AudioTap.Version;
++            bool live = version != lastVersion && Core.Util.Preferences.Default.ShowVisualizer;
++            lastVersion = version;
++            bool visible = false;
++            for (int b = 0; b < Bands; b++) {
++                // Goertzel filter at log-spaced frequencies, 60 Hz to 8 kHz.
++                double target = 0;
++                if (live) {
++                    double freq = 60 * Math.Pow(8000.0 / 60, b / (Bands - 1.0));
++                    double k = 2 * Math.Cos(2 * Math.PI * freq / 44100), s1 = 0, s2 = 0;
++                    foreach (float x in AudioTap.Samples) {
++                        double s0 = x + k * s1 - s2;
++                        s2 = s1;
++                        s1 = s0;
++                    }
++                    double power = s1 * s1 + s2 * s2 - k * s1 * s2;
++                    target = Math.Clamp(Math.Sqrt(Math.Max(0, power)) / 40, 0, 1);
++                }
++                visible |= levels[b] > 0.005;
++                levels[b] = Math.Max(target, levels[b] * 0.85);
++                if (levels[b] < 0.005) {
++                    levels[b] = 0;
++                }
++                visible |= levels[b] > 0;
++            }
++            if (visible) {
++                InvalidateVisual();
++            }
++        }
++
++        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
++            base.OnAttachedToVisualTree(e);
++            timer.Start();
++        }
++
++        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
++            timer.Stop();
++            base.OnDetachedFromVisualTree(e);
++        }
++
++        public override void Render(DrawingContext context) {
++            double slot = Bounds.Width / Bands, width = slot * 0.6;
++            using var _ = context.PushOpacity(0.45);
++            for (int b = 0; b < Bands; b++) {
++                double h = levels[b] * Bounds.Height;
++                if (h > 0) {
++                    var rect = new Rect(b * slot + slot * 0.2, Bounds.Height - h, width, h);
++                    double r = Math.Min(width, h) / 2;
++                    context.DrawRectangle(ThemeManager.NoteBrush, null, rect, r, r);
++                }
++            }
++        }
++    }
++}
+diff --git a/OpenUtau/Controls/NotesCanvas.cs b/OpenUtau/Controls/NotesCanvas.cs
+index 93e6b74..606d1f4 100644
+--- a/OpenUtau/Controls/NotesCanvas.cs
++++ b/OpenUtau/Controls/NotesCanvas.cs
+@@ -753,6 +753,51 @@ class NotesCanvas : Control {
+             }
+         }
+ 
++        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UNote, object> noteBirths = new();
++
++        private bool frameQueued;
++
++        private void QueueFrame() {
++            if (frameQueued) {
++                return;
++            }
++            frameQueued = true;
++            DispatcherTimer.RunOnce(() => {
++                frameQueued = false;
++                InvalidateVisual();
++            }, TimeSpan.FromMilliseconds(16));
++        }
++
++        // New notes grow from the middle with a slight overshoot.
++        private Rect AnimateNote(UNote note, Rect rect) {
++            if (!Preferences.Default.NoteAnimations || Preferences.Default.ReduceAnimations) {
++                return rect;
++            }
++            long born = (long)noteBirths.GetValue(note, _ => Environment.TickCount64);
++            double t = (Environment.TickCount64 - born) / 260.0;
++            if (t >= 1) {
++                return rect;
++            }
++            QueueFrame();
++            double u = t - 1;
++            double scale = 1 + 2.7 * u * u * u + 1.7 * u * u;
++            double dw = rect.Width * (scale - 1) / 2, dh = rect.Height * (scale - 1) / 2;
++            return new Rect(rect.X - dw, rect.Y - dh, Math.Max(0, rect.Width + 2 * dw), Math.Max(0, rect.Height + 2 * dh));
++        }
++
++        // Ripple around the note being sung.
++        private void DrawRipple(DrawingContext context, UNote note, Rect rect, double radius) {
++            if (note != activePlaybackNote || !Preferences.Default.NoteAnimations || Preferences.Default.ReduceAnimations) {
++                return;
++            }
++            double t = Environment.TickCount64 % 600 / 600.0;
++            using var _ = context.PushOpacity(1 - t);
++            if (PlaybackManager.Inst.PlayingMaster) {
++                QueueFrame();
++            }
++            context.DrawRectangle(null, new Pen(ThemeManager.NoteBrush, 2), rect.Inflate(t * 8), radius + t * 8, radius + t * 8);
++        }
++
+         private void RenderNoteBody(UNote note, UVoicePart part, NotesViewModel viewModel, DrawingContext context, double cornerRadius) {
+             Point leftTop = viewModel.TickToneToPoint(note.position, note.AdjustedTone);
+             leftTop = leftTop.WithX(leftTop.X + 1).WithY(Math.Round(leftTop.Y));
+@@ -790,7 +835,7 @@ class NotesCanvas : Control {
+                     }
+                 }
+                 IPen? pen = showBorder ? ThemeManager.NoteBorderPen : null;
+-                context.DrawRectangle(brush1, pen, new Rect(leftTop, rightBottom), cornerRadius, cornerRadius);
++                context.DrawRectangle(brush1, pen, AnimateNote(note, new Rect(leftTop, rightBottom)), cornerRadius, cornerRadius);
+                 if (Preferences.Default.NoteHoverGlow) {
+                     DrawHoverGlow(context, leftTop, size, cornerRadius, brush1, GetHoverGlow(note));
+                 }
+@@ -810,7 +855,8 @@ class NotesCanvas : Control {
+                     : selectedNotes.Contains(note)
+                     ? ThemeManager.NoteBorderPenPressed
+                     : ThemeManager.NoteBorderPen;
+-                context.DrawRectangle(brush, borderPen, new Rect(leftTop, rightBottom), cornerRadius, cornerRadius);
++                context.DrawRectangle(brush, borderPen, AnimateNote(note, new Rect(leftTop, rightBottom)), cornerRadius, cornerRadius);
++                DrawRipple(context, note, new Rect(leftTop, rightBottom), cornerRadius);
+                 if (Preferences.Default.NoteHoverGlow) {
+                     DrawHoverGlow(context, leftTop, size, cornerRadius, brush, GetHoverGlow(note));
+                 }
+diff --git a/OpenUtau/Controls/SnowOverlay.cs b/OpenUtau/Controls/SnowOverlay.cs
+index 62a352b..b58f221 100644
+--- a/OpenUtau/Controls/SnowOverlay.cs
++++ b/OpenUtau/Controls/SnowOverlay.cs
+@@ -34,8 +34,9 @@ public class SnowOverlay : Control {
+             };
+         }
+ 
+-        private static bool IsSnowing() => Core.Util.Preferences.Default.ThemeName
+-            is "PixelHolly" or "PixelCandyCane" or "PixelFrost";
++        private static bool IsSnowing() => Core.Util.Preferences.Default.SnowEnabled
++            && !Core.Util.Preferences.Default.ReduceAnimations
++            && Core.Util.Preferences.Default.ThemeName is "PixelHolly" or "PixelCandyCane" or "PixelFrost";
+ 
+         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+             base.OnAttachedToVisualTree(e);
+diff --git a/OpenUtau/Styles/M3Motion.axaml b/OpenUtau/Styles/M3Motion.axaml
+index 3824a13..c9a5e81 100644
+--- a/OpenUtau/Styles/M3Motion.axaml
++++ b/OpenUtau/Styles/M3Motion.axaml
+@@ -3,7 +3,7 @@
+         xmlns:v="using:OpenUtau.App.Views">
+   <!-- Material 3 shape and motion -->
+   <Style Selector="Button">
+-    <Setter Property="CornerRadius" Value="20"/>
++    <Setter Property="CornerRadius" Value="{DynamicResource M3ButtonCorner}"/>
+     <Setter Property="RenderTransform" Value="scale(1)"/>
+     <Setter Property="Transitions">
+       <Transitions>
+diff --git a/OpenUtau/ViewModels/PreferencesViewModel.cs b/OpenUtau/ViewModels/PreferencesViewModel.cs
+index 478c87d..d3bfc4d 100644
+--- a/OpenUtau/ViewModels/PreferencesViewModel.cs
++++ b/OpenUtau/ViewModels/PreferencesViewModel.cs
+@@ -180,6 +180,10 @@ public partial class PreferencesViewModel : ViewModelBase {
+         [Reactive] public partial bool ShowGhostNotes { get; set; }
+         [Reactive] public partial bool NoteHoverGlow { get; set; }
+         [Reactive] public partial bool ReduceAnimations { get; set; }
++        [Reactive] public partial bool SnowEnabled { get; set; }
++        [Reactive] public partial bool ShowVisualizer { get; set; }
++        [Reactive] public partial bool NoteAnimations { get; set; }
++        [Reactive] public partial int ButtonRoundness { get; set; }
+         [Reactive] public partial bool ShowPlaybackNoteHighlight { get; set; }
+         [Reactive] public partial bool ShowPlaybackNoteBounce { get; set; }
+         [Reactive] public partial bool DetachPianoRoll { get; set; }
+@@ -683,6 +687,10 @@ public partial class PreferencesViewModel : ViewModelBase {
+             ShowGhostNotes = Preferences.Default.ShowGhostNotes;
+             NoteHoverGlow = Preferences.Default.NoteHoverGlow;
+             ReduceAnimations = Preferences.Default.ReduceAnimations;
++            SnowEnabled = Preferences.Default.SnowEnabled;
++            ShowVisualizer = Preferences.Default.ShowVisualizer;
++            NoteAnimations = Preferences.Default.NoteAnimations;
++            ButtonRoundness = Preferences.Default.ButtonRoundness;
+             ShowPlaybackNoteHighlight = Preferences.Default.ShowPlaybackNoteHighlight;
+             ShowPlaybackNoteBounce = Preferences.Default.ShowPlaybackNoteBounce;
+             DetachPianoRoll = Preferences.Default.DetachPianoRoll;
+@@ -1036,6 +1044,23 @@ public partial class PreferencesViewModel : ViewModelBase {
+                     Preferences.Save();
+                     MessageBus.Current.SendMessage(new NotesRefreshEvent());
+                 });
++            this.WhenAnyValue(vm => vm.SnowEnabled).Skip(1).Subscribe(value => {
++                Preferences.Default.SnowEnabled = value;
++                Preferences.Save();
++            });
++            this.WhenAnyValue(vm => vm.ShowVisualizer).Skip(1).Subscribe(value => {
++                Preferences.Default.ShowVisualizer = value;
++                Preferences.Save();
++            });
++            this.WhenAnyValue(vm => vm.NoteAnimations).Skip(1).Subscribe(value => {
++                Preferences.Default.NoteAnimations = value;
++                Preferences.Save();
++            });
++            this.WhenAnyValue(vm => vm.ButtonRoundness).Skip(1).Subscribe(value => {
++                Preferences.Default.ButtonRoundness = value;
++                Preferences.Save();
++                App.ApplyShape();
++            });
+             this.WhenAnyValue(vm => vm.ReduceAnimations)
+                 .Skip(1)
+                 .Subscribe(reduceAnimations => {
+diff --git a/OpenUtau/Views/MainWindow.axaml b/OpenUtau/Views/MainWindow.axaml
+index 9a547df..f7e2f77 100644
+--- a/OpenUtau/Views/MainWindow.axaml
++++ b/OpenUtau/Views/MainWindow.axaml
+@@ -624,6 +624,7 @@
+         </Grid>
+       </Carousel>
+     </Grid>
++    <c:AudioVisualizer Height="96" VerticalAlignment="Bottom"/>
+     <c:SnowOverlay/>
+   </Grid>
+ </Window>
+\ No newline at end of file
+diff --git a/OpenUtau/Views/PreferencesAppearancePane.axaml b/OpenUtau/Views/PreferencesAppearancePane.axaml
+index d471739..9b7c967 100644
+--- a/OpenUtau/Views/PreferencesAppearancePane.axaml
++++ b/OpenUtau/Views/PreferencesAppearancePane.axaml
+@@ -43,6 +43,20 @@
+       <TextBlock Text="{DynamicResource prefs.appearance.reduceanimations}" HorizontalAlignment="Left"/>
+       <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReduceAnimations}"/>
+     </Grid>
++    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
++      <TextBlock Text="Festive snow"/>
++      <ToggleSwitch Grid.Column="1" IsChecked="{Binding SnowEnabled}"/>
++    </Grid>
++    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
++      <TextBlock Text="Audio visualizer"/>
++      <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowVisualizer}"/>
++    </Grid>
++    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
++      <TextBlock Text="Note animations"/>
++      <ToggleSwitch Grid.Column="1" IsChecked="{Binding NoteAnimations}"/>
++    </Grid>
++    <TextBlock Text="Button roundness" Margin="0,5,0,0"/>
++    <Slider Minimum="0" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ButtonRoundness}"/>
+ 
+     <TextBlock Text="{DynamicResource prefs.appearance.section.trackcolors}" Margin="0,16,0,0" FontWeight="Bold"/>
+     <Grid ColumnDefinitions="*,Auto">
+diff --git a/OpenUtau/Views/SplashWindow.axaml.cs b/OpenUtau/Views/SplashWindow.axaml.cs
+index f680dbd..cd6b144 100644
+--- a/OpenUtau/Views/SplashWindow.axaml.cs
++++ b/OpenUtau/Views/SplashWindow.axaml.cs
+@@ -1,4 +1,4 @@
+-﻿using System;
++using System;
+ using System.Reactive.Disposables;
+ using System.Reactive.Linq;
+ using System.Threading;
+@@ -17,6 +17,7 @@ namespace OpenUtau.App.Views {
+     public partial class SplashWindow : Window, IDisposable {
+         public SplashWindow() {
+             InitializeComponent();
++            App.ApplyShape();
+             SetStatusKey("progress.splash.starting");
+             this.Cursor = new Cursor(StandardCursorType.AppStarting);
+             Closed += (_, _) => disposable.Dispose();
