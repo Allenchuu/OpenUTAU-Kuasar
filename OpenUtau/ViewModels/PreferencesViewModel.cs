@@ -180,6 +180,10 @@ namespace OpenUtau.App.ViewModels {
         [Reactive] public partial bool ShowGhostNotes { get; set; }
         [Reactive] public partial bool NoteHoverGlow { get; set; }
         [Reactive] public partial bool ReduceAnimations { get; set; }
+        [Reactive] public partial bool SnowEnabled { get; set; }
+        [Reactive] public partial bool ShowVisualizer { get; set; }
+        [Reactive] public partial bool NoteAnimations { get; set; }
+        [Reactive] public partial int ButtonRoundness { get; set; }
         [Reactive] public partial bool ShowPlaybackNoteHighlight { get; set; }
         [Reactive] public partial bool ShowPlaybackNoteBounce { get; set; }
         [Reactive] public partial bool DetachPianoRoll { get; set; }
@@ -683,6 +687,10 @@ namespace OpenUtau.App.ViewModels {
             ShowGhostNotes = Preferences.Default.ShowGhostNotes;
             NoteHoverGlow = Preferences.Default.NoteHoverGlow;
             ReduceAnimations = Preferences.Default.ReduceAnimations;
+            SnowEnabled = Preferences.Default.SnowEnabled;
+            ShowVisualizer = Preferences.Default.ShowVisualizer;
+            NoteAnimations = Preferences.Default.NoteAnimations;
+            ButtonRoundness = Preferences.Default.ButtonRoundness;
             ShowPlaybackNoteHighlight = Preferences.Default.ShowPlaybackNoteHighlight;
             ShowPlaybackNoteBounce = Preferences.Default.ShowPlaybackNoteBounce;
             DetachPianoRoll = Preferences.Default.DetachPianoRoll;
@@ -1036,6 +1044,23 @@ namespace OpenUtau.App.ViewModels {
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new NotesRefreshEvent());
                 });
+            this.WhenAnyValue(vm => vm.SnowEnabled).Skip(1).Subscribe(value => {
+                Preferences.Default.SnowEnabled = value;
+                Preferences.Save();
+            });
+            this.WhenAnyValue(vm => vm.ShowVisualizer).Skip(1).Subscribe(value => {
+                Preferences.Default.ShowVisualizer = value;
+                Preferences.Save();
+            });
+            this.WhenAnyValue(vm => vm.NoteAnimations).Skip(1).Subscribe(value => {
+                Preferences.Default.NoteAnimations = value;
+                Preferences.Save();
+            });
+            this.WhenAnyValue(vm => vm.ButtonRoundness).Skip(1).Subscribe(value => {
+                Preferences.Default.ButtonRoundness = value;
+                Preferences.Save();
+                App.ApplyShape();
+            });
             this.WhenAnyValue(vm => vm.ReduceAnimations)
                 .Skip(1)
                 .Subscribe(reduceAnimations => {

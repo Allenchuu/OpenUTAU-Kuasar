@@ -753,6 +753,51 @@ namespace OpenUtau.App.Controls {
             }
         }
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UNote, object> noteBirths = new();
+
+        private bool frameQueued;
+
+        private void QueueFrame() {
+            if (frameQueued) {
+                return;
+            }
+            frameQueued = true;
+            DispatcherTimer.RunOnce(() => {
+                frameQueued = false;
+                InvalidateVisual();
+            }, TimeSpan.FromMilliseconds(16));
+        }
+
+        // New notes grow from the middle with a slight overshoot.
+        private Rect AnimateNote(UNote note, Rect rect) {
+            if (!Preferences.Default.NoteAnimations || Preferences.Default.ReduceAnimations) {
+                return rect;
+            }
+            long born = (long)noteBirths.GetValue(note, _ => Environment.TickCount64);
+            double t = (Environment.TickCount64 - born) / 260.0;
+            if (t >= 1) {
+                return rect;
+            }
+            QueueFrame();
+            double u = t - 1;
+            double scale = 1 + 2.7 * u * u * u + 1.7 * u * u;
+            double dw = rect.Width * (scale - 1) / 2, dh = rect.Height * (scale - 1) / 2;
+            return new Rect(rect.X - dw, rect.Y - dh, Math.Max(0, rect.Width + 2 * dw), Math.Max(0, rect.Height + 2 * dh));
+        }
+
+        // Ripple around the note being sung.
+        private void DrawRipple(DrawingContext context, UNote note, Rect rect, double radius) {
+            if (note != activePlaybackNote || !Preferences.Default.NoteAnimations || Preferences.Default.ReduceAnimations) {
+                return;
+            }
+            double t = Environment.TickCount64 % 600 / 600.0;
+            using var _ = context.PushOpacity(1 - t);
+            if (PlaybackManager.Inst.PlayingMaster) {
+                QueueFrame();
+            }
+            context.DrawRectangle(null, new Pen(ThemeManager.NoteBrush, 2), rect.Inflate(t * 8), radius + t * 8, radius + t * 8);
+        }
+
         private void RenderNoteBody(UNote note, UVoicePart part, NotesViewModel viewModel, DrawingContext context, double cornerRadius) {
             Point leftTop = viewModel.TickToneToPoint(note.position, note.AdjustedTone);
             leftTop = leftTop.WithX(leftTop.X + 1).WithY(Math.Round(leftTop.Y));
@@ -790,7 +835,7 @@ namespace OpenUtau.App.Controls {
                     }
                 }
                 IPen? pen = showBorder ? ThemeManager.NoteBorderPen : null;
-                context.DrawRectangle(brush1, pen, new Rect(leftTop, rightBottom), cornerRadius, cornerRadius);
+                context.DrawRectangle(brush1, pen, AnimateNote(note, new Rect(leftTop, rightBottom)), cornerRadius, cornerRadius);
                 if (Preferences.Default.NoteHoverGlow) {
                     DrawHoverGlow(context, leftTop, size, cornerRadius, brush1, GetHoverGlow(note));
                 }
@@ -810,7 +855,8 @@ namespace OpenUtau.App.Controls {
                     : selectedNotes.Contains(note)
                     ? ThemeManager.NoteBorderPenPressed
                     : ThemeManager.NoteBorderPen;
-                context.DrawRectangle(brush, borderPen, new Rect(leftTop, rightBottom), cornerRadius, cornerRadius);
+                context.DrawRectangle(brush, borderPen, AnimateNote(note, new Rect(leftTop, rightBottom)), cornerRadius, cornerRadius);
+                DrawRipple(context, note, new Rect(leftTop, rightBottom), cornerRadius);
                 if (Preferences.Default.NoteHoverGlow) {
                     DrawHoverGlow(context, leftTop, size, cornerRadius, brush, GetHoverGlow(note));
                 }

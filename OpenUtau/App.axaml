@@ -57,6 +57,7 @@
       <ResourceInclude x:Key="themes-light" Source="/Colors/LightTheme.axaml"/>
       <ResourceInclude x:Key="themes-custom" Source="/Colors/CustomTheme.axaml"/>
       <x:Double x:Key="UiScale">1.0</x:Double>
+      <CornerRadius x:Key="M3ButtonCorner">20</CornerRadius>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="/Colors/Brushes.axaml"/>
       </ResourceDictionary.MergedDictionaries>
@@ -69,6 +70,7 @@
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <StyleInclude Source="/Styles/Styles.axaml"/>
     <StyleInclude Source="/Styles/WorkspaceSectionExpanderStyles.axaml"/>
+    <StyleInclude Source="/Styles/M3Motion.axaml"/>
   </Application.Styles>
   <NativeMenu.Menu>
     <NativeMenu/>

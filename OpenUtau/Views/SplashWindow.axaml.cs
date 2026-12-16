@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Threading;
@@ -17,6 +17,7 @@ namespace OpenUtau.App.Views {
     public partial class SplashWindow : Window, IDisposable {
         public SplashWindow() {
             InitializeComponent();
+            App.ApplyShape();
             SetStatusKey("progress.splash.starting");
             this.Cursor = new Cursor(StandardCursorType.AppStarting);
             Closed += (_, _) => disposable.Dispose();

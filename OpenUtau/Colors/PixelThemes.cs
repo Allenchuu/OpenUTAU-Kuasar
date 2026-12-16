@@ -16,6 +16,10 @@ public static class PixelThemes {
         "PixelRose",
         "PixelBay",
         "PixelNebula",
+        "PixelHolly",
+        "PixelCandyCane",
+        "PixelFrost",
+        "PixelAurora",
     ];
 
     public static bool TryCreate(string? name, out ThemeYaml yaml) {
@@ -28,9 +32,35 @@ public static class PixelThemes {
             "PixelRose" => CreatePixelRose(),
             "PixelBay" => CreatePixelBay(),
             "PixelNebula" => CreatePixelNebula(),
+            // Name, base, accent, strong, deep, tertiary, canvas, card, raised
+            "PixelHolly" => Recolor(CreatePixelDark(), "PixelHolly", "#FFB4AB", "#C0392F", "#8C1D18", "#A5D6A7", "#0C130E", "#15201A", "#223029"),
+            "PixelCandyCane" => Recolor(CreatePixelLight(), "PixelCandyCane", "#B3261E", "#C8423A", "#8C1D18", "#2E6B3F", "#FCEAE8", "#FFF8F7", "#FFDAD6"),
+            "PixelFrost" => Recolor(CreatePixelDark(), "PixelFrost", "#A6E3FF", "#2F86AD", "#004D68", "#D5E6FF", "#0A1216", "#121D23", "#1F2D35"),
+            "PixelAurora" => Recolor(CreatePixelDark(), "PixelAurora", "#7FF0C6", "#1E9C77", "#00513C", "#D2BCFF", "#0B0F1A", "#141927", "#222A3C"),
             _ => null!,
         };
         return yaml != null;
+    }
+
+    static ThemeYaml Recolor(ThemeYaml t, string name, string accent, string strong,
+            string deep, string tertiary, string canvas, string card, string raised) {
+        t.Name = name;
+        t.SystemAccentColor = t.AccentColor2 = strong;
+        t.SystemAccentColorLight1 = t.AccentColor1 = accent;
+        t.SystemAccentColorDark1 = t.AccentColor1Note = deep;
+        t.NoteBorderColor = strong;
+        t.NoteBorderColorPressed = accent;
+        t.AccentColor3 = tertiary;
+        t.CenterKeyColorLeft = strong;
+        t.CenterKeyColorRight = accent;
+        t.CenterKeyNameColor = t.IsDarkMode ? canvas : "#FFFFFF";
+        t.WorkspaceCanvasColor = canvas;
+        t.BackgroundColor = t.BackgroundColorDisabled = t.WorkspaceCardColor = card;
+        t.PianoRollToolbarStripColor = t.AppTopBarValueStripColor = card;
+        t.TrackBackgroundAltColor = t.PianoRollTimelineStripColor = canvas;
+        t.WorkspaceElevatedSurfaceColor = t.AppTopBarTransportStripColor = raised;
+        t.BackgroundColorPointerOver = raised;
+        return t;
     }
 
     static ThemeYaml CreatePixelDark() => new() {

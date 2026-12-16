@@ -15,6 +15,13 @@ using Serilog;
 
 namespace OpenUtau.App {
     public class App : Application {
+        public static void ApplyShape() {
+            if (Current != null) {
+                Current.Resources["M3ButtonCorner"] = new Avalonia.CornerRadius(
+                    Core.Util.Preferences.Default.ButtonRoundness);
+            }
+        }
+
         public override void Initialize() {
             Log.Information("Initializing application.");
             AvaloniaXamlLoader.Load(this);

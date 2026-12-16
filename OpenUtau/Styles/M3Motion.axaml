@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:c="using:OpenUtau.App.Controls"
+        xmlns:v="using:OpenUtau.App.Views">
+  <!-- Material 3 shape and motion -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="{DynamicResource M3ButtonCorner}"/>
+    <Setter Property="RenderTransform" Value="scale(1)"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="BackEaseOut"/>
+        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button:pressed">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="RenderTransform" Value="scale(0.93)"/>
+  </Style>
+  <Style Selector="TextBox, ComboBox">
+    <Setter Property="CornerRadius" Value="12"/>
+  </Style>
+  <!-- Entrances: app window, added tracks, singer picker -->
+  <Style Selector="v|MainWindow /template/ ContentPresenter#PART_ContentPresenter">
+    <Style.Animations>
+      <Animation Duration="0:0:0.5" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="ScaleTransform.ScaleY" Value="0.97"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="ScaleTransform.ScaleY" Value="1"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="c|TrackHeader">
+    <Style.Animations>
+      <Animation Duration="0:0:0.35" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.X" Value="-48"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.X" Value="0"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="c|SingerFlyout">
+    <Style.Animations>
+      <Animation Duration="0:0:0.3" Easing="CubicEaseOut" FillMode="Backward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="16"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+</Styles>

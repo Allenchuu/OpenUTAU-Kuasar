@@ -43,6 +43,20 @@
       <TextBlock Text="{DynamicResource prefs.appearance.reduceanimations}" HorizontalAlignment="Left"/>
       <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReduceAnimations}"/>
     </Grid>
+    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
+      <TextBlock Text="Festive snow"/>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding SnowEnabled}"/>
+    </Grid>
+    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
+      <TextBlock Text="Audio visualizer"/>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowVisualizer}"/>
+    </Grid>
+    <Grid Margin="0,5,0,0" ColumnDefinitions="*,Auto">
+      <TextBlock Text="Note animations"/>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding NoteAnimations}"/>
+    </Grid>
+    <TextBlock Text="Button roundness" Margin="0,5,0,0"/>
+    <Slider Minimum="0" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ButtonRoundness}"/>
 
     <TextBlock Text="{DynamicResource prefs.appearance.section.trackcolors}" Margin="0,16,0,0" FontWeight="Bold"/>
     <Grid ColumnDefinitions="*,Auto">

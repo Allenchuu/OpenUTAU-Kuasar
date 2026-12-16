@@ -16,6 +16,7 @@
   <Grid ClipToBounds="True">
     <c:LunaiBokehBackground/>
     <c:LunaiBrandBanner/>
+    <c:SnowOverlay/>
     <TextBlock x:Name="StatusText"
                Margin="16,0,16,18"
                VerticalAlignment="Bottom"

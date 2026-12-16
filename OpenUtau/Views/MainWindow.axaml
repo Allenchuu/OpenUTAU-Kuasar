@@ -624,5 +624,7 @@
         </Grid>
       </Carousel>
     </Grid>
+    <c:AudioVisualizer Height="96" VerticalAlignment="Bottom"/>
+    <c:SnowOverlay/>
   </Grid>
 </Window>

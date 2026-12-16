@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using NAudio.Wave;
 
 namespace OpenUtau.Core.SignalChain {
@@ -37,6 +37,12 @@ namespace OpenUtau.Core.SignalChain {
         }
 
         public int Read(float[] buffer, int offset, int count) {
+            int read = ReadSource(buffer, offset, count);
+            AudioTap.Write(buffer, offset, read);
+            return read;
+        }
+
+        private int ReadSource(float[] buffer, int offset, int count) {
             if (endPosition >= 0) {
                 count = Math.Min(count, endPosition - position);
                 if (count <= 0) {

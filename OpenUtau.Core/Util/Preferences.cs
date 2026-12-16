@@ -464,6 +464,10 @@ namespace OpenUtau.Core.Util {
             public bool ShowGhostNotes = true;
             public bool NoteHoverGlow = true;
             public bool ReduceAnimations = false;
+            public bool SnowEnabled = true;
+            public bool ShowVisualizer = true;
+            public bool NoteAnimations = true;
+            public int ButtonRoundness = 20;
             public bool ShowPlaybackNoteHighlight = true;
             public bool ShowPlaybackNoteBounce = false;
             /// <summary>When true, piano-roll notes (including rests/triggers) are drawn with a border stroke.</summary>
