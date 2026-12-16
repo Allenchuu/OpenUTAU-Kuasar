@@ -1,6 +1,6 @@
-# OpenUtau Lunai
+# OpenUtau KUASAR
 
-**OpenUtau Lunai** is a fork of [OpenUtau](https://github.com/openutau/OpenUtau) aimed at making DiffSinger easier and more enjoyable to use. Classic UTAU and all other voicebank types OpenUtau already supports still work as usual.
+**OpenUtau KUASAR** is a fork of [OpenUtau Lunai](https://github.com/keirokeer/OpenUtau-lunai) aimed at making OpenUtau Lunai more customizable and optimized. Classic UTAU and all other voicebank types OpenUtau already supports still work as usual.
 
 [Release](https://github.com/keirokeer/OpenUtau-lunai/releases/latest) · [Download](https://lunaiproject.github.io/editor)
 
