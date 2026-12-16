@@ -176,7 +176,8 @@ namespace OpenUtau.App {
                     } else {
                         CustomTheme.ApplyTheme(Core.Util.Preferences.Default.ThemeName);
                     }
-                    break;
+                    // Both paths above already ran ThemeManager.LoadTheme().
+                    return;
             }
             ThemeManager.LoadTheme();
         }

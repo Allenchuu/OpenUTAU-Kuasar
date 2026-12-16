@@ -3,9 +3,9 @@
         xmlns:vm="using:OpenUtau.App.ViewModels">
   <Style Selector="Control">
     <Style.Resources>
-      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
       <!-- Match singer flyout / modern iOS-style overlays (rounded chrome + inset pill items). -->
-      <CornerRadius x:Key="OverlayCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
       <x:Double x:Key="MenuFlyoutThemeMinHeight">20</x:Double>
       <!-- Fluent templates ignore MenuFlyoutPresenter.Padding: File menu uses
            FlyoutBorderThemePadding, nested MenuItem popups use MenuFlyoutPresenterThemePadding,
@@ -54,7 +54,7 @@
                    MenuFlyoutPresenter MenuItem /template/ Border#PART_LayoutRoot,
                    MenuItem MenuItem /template/ Border#PART_LayoutRoot,
                    Popup MenuItem /template/ Border#PART_LayoutRoot">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="Margin" Value="0,1"/>
   </Style>
   <Style Selector="ContextMenu MenuItem:selected /template/ Border#PART_LayoutRoot,
@@ -65,7 +65,7 @@
                    MenuItem MenuItem:pointerover /template/ Border#PART_LayoutRoot,
                    Popup MenuItem:selected /template/ Border#PART_LayoutRoot,
                    Popup MenuItem:pointerover /template/ Border#PART_LayoutRoot">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
   </Style>
   <Style Selector="ContextMenu">
     <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
@@ -175,7 +175,7 @@
     <Setter Property="FontSize" Value="12"/>
   </Style>
   <Style Selector="TextBox">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="MinHeight" Value="20"/>
     <Setter Property="Height" Value="20"/>
     <Setter Property="Padding" Value="4,1"/>
@@ -190,7 +190,7 @@
   </Style>
 
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="FontSize" Value="12"/>
@@ -233,7 +233,7 @@
   <!-- Dialog primary (OK): matches checked checkbox (accent / white+black hover / dark press) -->
   <Style Selector="Button.dialogPrimary">
     <Setter Property="Background" Value="{DynamicResource SelectedTrackAccentBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource NeutralAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource ToolbarToolIconOnAccentBrush}"/>
     <Setter Property="Template">
       <ControlTemplate>
         <ContentPresenter x:Name="PART_ContentPresenter"
@@ -279,11 +279,11 @@
   </Style>
   <Style Selector="Button.iconButton:pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TransportToolbarOffHoverBrush}"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
   </Style>
   <Style Selector="Button.iconButton:pressed:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AppTopBarTransportHoverBrush}"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
   </Style>
   <Style Selector="Button.iconButton:disabled">
     <Setter Property="Opacity" Value="0.45"/>
@@ -292,7 +292,7 @@
     <Setter Property="RenderTransform" Value="scale(1)"/>
   </Style>
   <Style Selector="Button.clear">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Height" Value="20"/>
@@ -331,7 +331,7 @@
   <Style Selector="Button.clear.trackAdderChip:pointerover /template/ ContentPresenter#PART_ContentPresenter,
           Button.clear.trackAdderChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource WorkspaceCardBrush}"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
   </Style>  <Style Selector="Button.clear.trackHeaderTextButton">
     <Setter Property="CornerRadius" Value="4" />
   </Style>
@@ -345,7 +345,7 @@
   </Style>
 
   <Style Selector="Button.transportChrome">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="0"/>
   </Style>
@@ -357,7 +357,7 @@
   </Style>
 
   <Style Selector="ToggleButton.normal">
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="10"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Height" Value="20"/>
@@ -386,7 +386,7 @@
 
   <Style Selector="ToggleButton.toolbar">
     <Setter Property="Foreground" Value="{DynamicResource ToolTipForegroundBrush}"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="CornerRadius" Value="10"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Height" Value="20"/>

@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using NWaves.Signals;
 using OpenUtau.App;
 using OpenUtau.Core;
@@ -250,12 +251,12 @@ namespace OpenUtau.App.Controls {
             byte baseAlpha = showRenderProgress
                 ? (byte)Math.Max(24, bodyAlpha / 3)
                 : bodyAlpha;
-            var bodyBrush = new SolidColorBrush(Color.FromArgb(bodyAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
+            var bodyBrush = new ImmutableSolidColorBrush(Color.FromArgb(bodyAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
             var baseBrush = showRenderProgress
-                ? new SolidColorBrush(Color.FromArgb(baseAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B))
+                ? new ImmutableSolidColorBrush(Color.FromArgb(baseAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B))
                 : bodyBrush;
-            var accentBrush = new SolidColorBrush(Color.FromArgb(accentAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
-            var borderPen = new Pen(accentBrush, 1);
+            var accentBrush = new ImmutableSolidColorBrush(Color.FromArgb(accentAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
+            var borderPen = new ImmutablePen(accentBrush, 1);
 
             const double inset = 1;
             var outerRect = new Rect(inset, inset, Math.Max(0, Width - 2 * inset), Math.Max(0, Height - 2 * inset));

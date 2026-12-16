@@ -16,6 +16,7 @@ public static class BuiltInThemeLoader {
     public static readonly string[] BaseThemeNames = [
         LightThemeName,
         DarkThemeName,
+        .. PixelThemes.Names,
     ];
 
     public static readonly string[] BuiltInCustomThemeNames = [
@@ -50,8 +51,7 @@ public static class BuiltInThemeLoader {
                 yaml = CreateOriginalDark();
                 return true;
             default:
-                yaml = default!;
-                return false;
+                return PixelThemes.TryCreate(name, out yaml);
         }
     }
 

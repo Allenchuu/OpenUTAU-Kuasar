@@ -11,7 +11,7 @@
       <Setter Property="Width" Value="60"/>
       <Setter Property="Padding" Value="4"/>
       <Setter Property="Margin" Value="0,0,4,4"/>
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -52,7 +52,7 @@
     </Style>
     <Style Selector="Border.themePreviewStrip">
       <Setter Property="Height" Value="34"/>
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="ClipToBounds" Value="True"/>
     </Style>
     <Style Selector="TextBlock.themePickerTileLabel">
