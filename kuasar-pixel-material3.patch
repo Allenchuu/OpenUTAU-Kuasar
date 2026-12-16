@@ -1,0 +1,744 @@
+diff --git a/OpenUtau.Core/Util/Preferences.cs b/OpenUtau.Core/Util/Preferences.cs
+index 3633515..12e46cc 100644
+--- a/OpenUtau.Core/Util/Preferences.cs
++++ b/OpenUtau.Core/Util/Preferences.cs
+@@ -340,7 +340,7 @@ public class SerializablePreferences {
+             public bool AutosaveInPlace = false;
+             public int AutosaveIntervalSec = 30;
+             public bool DeleteAutoSaveOnClose = false;
+-            public string ThemeName = "Dark";
++            public string ThemeName = "PixelDark";
+             public string UiFontPath = string.Empty;
+             public string UiFontFamily = string.Empty;
+             public bool UseUiFontForNotes = false;
+diff --git a/OpenUtau/App.axaml.cs b/OpenUtau/App.axaml.cs
+index 413ea93..0cab066 100644
+--- a/OpenUtau/App.axaml.cs
++++ b/OpenUtau/App.axaml.cs
+@@ -176,7 +176,8 @@ public class App : Application {
+                     } else {
+                         CustomTheme.ApplyTheme(Core.Util.Preferences.Default.ThemeName);
+                     }
+-                    break;
++                    // Both paths above already ran ThemeManager.LoadTheme().
++                    return;
+             }
+             ThemeManager.LoadTheme();
+         }
+diff --git a/OpenUtau/Colors/BuiltInThemeLoader.cs b/OpenUtau/Colors/BuiltInThemeLoader.cs
+index 43be90f..b77ba9e 100644
+--- a/OpenUtau/Colors/BuiltInThemeLoader.cs
++++ b/OpenUtau/Colors/BuiltInThemeLoader.cs
+@@ -16,6 +16,7 @@ public static class BuiltInThemeLoader {
+     public static readonly string[] BaseThemeNames = [
+         LightThemeName,
+         DarkThemeName,
++        .. PixelThemes.Names,
+     ];
+ 
+     public static readonly string[] BuiltInCustomThemeNames = [
+@@ -50,8 +51,7 @@ public static class BuiltInThemeLoader {
+                 yaml = CreateOriginalDark();
+                 return true;
+             default:
+-                yaml = default!;
+-                return false;
++                return PixelThemes.TryCreate(name, out yaml);
+         }
+     }
+ 
+diff --git a/OpenUtau/Colors/PixelThemes.cs b/OpenUtau/Colors/PixelThemes.cs
+new file mode 100644
+index 0000000..854704f
+--- /dev/null
++++ b/OpenUtau/Colors/PixelThemes.cs
+@@ -0,0 +1,483 @@
++namespace OpenUtau.Colors;
++
++/// <summary>
++/// Pixel-inspired Material 3 built-in themes. Tones generated with Google's
++/// material-color-utilities (HCT) from one seed color per theme.
++/// </summary>
++public static class PixelThemes {
++    public const string DefaultThemeName = "PixelDark";
++
++    public static readonly string[] Names = [
++        "PixelDark",
++        "PixelLight",
++        "PixelObsidian",
++        "PixelPorcelain",
++        "PixelHazel",
++        "PixelRose",
++        "PixelBay",
++        "PixelNebula",
++    ];
++
++    public static bool TryCreate(string? name, out ThemeYaml yaml) {
++        yaml = name switch {
++            "PixelDark" => CreatePixelDark(),
++            "PixelLight" => CreatePixelLight(),
++            "PixelObsidian" => CreatePixelObsidian(),
++            "PixelPorcelain" => CreatePixelPorcelain(),
++            "PixelHazel" => CreatePixelHazel(),
++            "PixelRose" => CreatePixelRose(),
++            "PixelBay" => CreatePixelBay(),
++            "PixelNebula" => CreatePixelNebula(),
++            _ => null!,
++        };
++        return yaml != null;
++    }
++
++    static ThemeYaml CreatePixelDark() => new() {
++        Name = "PixelDark",
++        IsDarkMode = true,
++        BackgroundColor = "#1A1B20",
++        BackgroundColorPointerOver = "#282A2F",
++        TransportToolbarOffHoverColor = "#33353A",
++        BackgroundColorPressed = "#37393E",
++        BackgroundColorDisabled = "#1A1B20",
++        ForegroundColor = "#E8E7EE",
++        ForegroundColorPointerOver = "#F9F9FF",
++        ForegroundColorPressed = "#F9F9FF",
++        ForegroundColorDisabled = "#909097",
++        TextControlBorderColorDisabled = "#424753",
++        BorderColor = "#8C909F",
++        BorderColorPointerOver = "#C2C6D6",
++        SystemAccentColor = "#4D76C3",
++        SystemAccentColorLight1 = "#ADC6FF",
++        SystemAccentColorDark1 = "#2B58A3",
++        NeutralAccentColor = "#DEE2F2",
++        NeutralAccentColorPointerOver = "#EDF0FF",
++        AccentColor1 = "#ADC6FF",
++        AccentColor1Note = "#22509B",
++        AccentColor2 = "#4D76C3",
++        AccentColor3 = "#E6B7E9",
++        NoteBorderColor = "#6890DF",
++        NoteBorderColorPressed = "#C3D4FF",
++        TickLineColor = "#0C0E13",
++        BarNumberColor = "#C2C6D6",
++        FinalPitchColor = "#CAF9F9FF",
++        TrackBackgroundAltColor = "#222429",
++        WarningColor = "#4A3A12",
++        ToolbarCheckedHoverColor = "#D0D4E4",
++        ToolTipForegroundColor = "#FFFFFF",
++        WorkspaceCanvasColor = "#0F1116",
++        WorkspaceCardColor = "#1A1B20",
++        WorkspaceElevatedSurfaceColor = "#282A2F",
++        MutedIconColor = "#8C909F",
++        PianoRollWaveformPeakColor = "#3BFFFFFF",
++        PianoRollToolbarStripColor = "#1E1F25",
++        PianoRollToolbarButtonHoverColor = "#33353A",
++        PianoRollTimelineStripColor = "#16181C",
++        AppTopBarTransportStripColor = "#282A2F",
++        AppTopBarTransportHoverColor = "#37393E",
++        AppTopBarValueStripColor = "#1E1F25",
++        AppTopBarValueDividerColor = "#424753",
++        WhiteKeyColorLeft = "#C2C6D6",
++        WhiteKeyColorRight = "#DEE2F2",
++        WhiteKeyNameColor = "#1A1B20",
++        CenterKeyColorLeft = "#83ABFB",
++        CenterKeyColorRight = "#C3D4FF",
++        CenterKeyNameColor = "#002E69",
++        BlackKeyColorLeft = "Transparent",
++        BlackKeyColorRight = "Transparent",
++        BlackKeyNameColor = "#F0F0F7",
++    };
++
++    static ThemeYaml CreatePixelLight() => new() {
++        Name = "PixelLight",
++        IsDarkMode = false,
++        BackgroundColor = "#F9F9FF",
++        BackgroundColorPointerOver = "#EDEDF4",
++        TransportToolbarOffHoverColor = "#F0F0F7",
++        BackgroundColorPressed = "#E2E2E9",
++        BackgroundColorDisabled = "#D9D9E0",
++        ForegroundColor = "#1A1B20",
++        ForegroundColorPointerOver = "#1A1B20",
++        ForegroundColorPressed = "#282A2F",
++        ForegroundColorDisabled = "#76777D",
++        TextControlBorderColorDisabled = "#C2C6D6",
++        BorderColor = "#727785",
++        BorderColorPointerOver = "#A6ABBA",
++        SystemAccentColor = "#759DED",
++        SystemAccentColorLight1 = "#0F448E",
++        SystemAccentColorDark1 = "#4D76C3",
++        NeutralAccentColor = "#999EAC",
++        NeutralAccentColorPointerOver = "#7F8492",
++        AccentColor1 = "#83ABFB",
++        AccentColor1Note = "#97B8FF",
++        AccentColor2 = "#759DED",
++        AccentColor3 = "#9F76A3",
++        NoteBorderColor = "#5A83D0",
++        NoteBorderColorPressed = "#0F448E",
++        TickLineColor = "#C2C6D6",
++        BarNumberColor = "#424753",
++        FinalPitchColor = "#4D76C3",
++        TrackBackgroundAltColor = "#F0F0F7",
++        WarningColor = "#FFF4CE",
++        ToolbarCheckedHoverColor = "#E2E2E9",
++        ToolTipForegroundColor = "#1A1B20",
++        WorkspaceCanvasColor = "#E5E5EC",
++        WorkspaceCardColor = "#F9F9FF",
++        WorkspaceElevatedSurfaceColor = "#E8E7EE",
++        MutedIconColor = "#727785",
++        PianoRollWaveformPeakColor = "#59999999",
++        PianoRollToolbarStripColor = "#1E1F25",
++        PianoRollToolbarButtonHoverColor = "#33353A",
++        PianoRollTimelineStripColor = "#DCDCE3",
++        AppTopBarTransportStripColor = "#E8E7EE",
++        AppTopBarTransportHoverColor = "#F3F3FA",
++        AppTopBarValueStripColor = "#DCDCE3",
++        AppTopBarValueDividerColor = "#C2C6D6",
++        WhiteKeyColorLeft = "#FEFBFF",
++        WhiteKeyColorRight = "#FEFBFF",
++        WhiteKeyNameColor = "#2F3036",
++        CenterKeyColorLeft = "#97B8FF",
++        CenterKeyColorRight = "#CBDAFF",
++        CenterKeyNameColor = "#001A41",
++        BlackKeyColorLeft = "#424753",
++        BlackKeyColorRight = "#424753",
++        BlackKeyNameColor = "#F9F9FF",
++    };
++
++    static ThemeYaml CreatePixelObsidian() => new() {
++        Name = "PixelObsidian",
++        IsDarkMode = true,
++        BackgroundColor = "#0E0E10",
++        BackgroundColorPointerOver = "#1B1B1E",
++        TransportToolbarOffHoverColor = "#343537",
++        BackgroundColorPressed = "#39393B",
++        BackgroundColorDisabled = "#0E0E10",
++        ForegroundColor = "#EAE7EA",
++        ForegroundColorPointerOver = "#FBF8FB",
++        ForegroundColorPressed = "#FBF8FB",
++        ForegroundColorDisabled = "#919093",
++        TextControlBorderColorDisabled = "#434750",
++        BorderColor = "#8E909B",
++        BorderColorPointerOver = "#C4C6D1",
++        SystemAccentColor = "#5376BB",
++        SystemAccentColorLight1 = "#ADC6FF",
++        SystemAccentColorDark1 = "#33589B",
++        NeutralAccentColor = "#E0E2ED",
++        NeutralAccentColorPointerOver = "#EEF0FC",
++        AccentColor1 = "#ADC6FF",
++        AccentColor1Note = "#2B5193",
++        AccentColor2 = "#5376BB",
++        AccentColor3 = "#E6B7E9",
++        NoteBorderColor = "#6D90D6",
++        NoteBorderColorPressed = "#C3D4FF",
++        TickLineColor = "#1F1F22",
++        BarNumberColor = "#C4C6D1",
++        FinalPitchColor = "#CAFBF8FB",
++        TrackBackgroundAltColor = "#131315",
++        WarningColor = "#4A3A12",
++        ToolbarCheckedHoverColor = "#D2D4DF",
++        ToolTipForegroundColor = "#FFFFFF",
++        WorkspaceCanvasColor = "#000000",
++        WorkspaceCardColor = "#0E0E10",
++        WorkspaceElevatedSurfaceColor = "#1B1B1E",
++        MutedIconColor = "#8E909B",
++        PianoRollWaveformPeakColor = "#3BFFFFFF",
++        PianoRollToolbarStripColor = "#0E0E10",
++        PianoRollToolbarButtonHoverColor = "#343537",
++        PianoRollTimelineStripColor = "#000000",
++        AppTopBarTransportStripColor = "#292A2C",
++        AppTopBarTransportHoverColor = "#39393B",
++        AppTopBarValueStripColor = "#131315",
++        AppTopBarValueDividerColor = "#434750",
++        WhiteKeyColorLeft = "#C4C6D1",
++        WhiteKeyColorRight = "#E0E2ED",
++        WhiteKeyNameColor = "#1B1B1E",
++        CenterKeyColorLeft = "#88ABF3",
++        CenterKeyColorRight = "#C3D4FF",
++        CenterKeyNameColor = "#002E69",
++        BlackKeyColorLeft = "Transparent",
++        BlackKeyColorRight = "Transparent",
++        BlackKeyNameColor = "#F2F0F3",
++    };
++
++    static ThemeYaml CreatePixelPorcelain() => new() {
++        Name = "PixelPorcelain",
++        IsDarkMode = false,
++        BackgroundColor = "#FFF8F5",
++        BackgroundColorPointerOver = "#FDEBDF",
++        TransportToolbarOffHoverColor = "#FFEEE2",
++        BackgroundColorPressed = "#F1DFD3",
++        BackgroundColorDisabled = "#E8D7CB",
++        ForegroundColor = "#231A13",
++        ForegroundColorPointerOver = "#231A13",
++        ForegroundColorPressed = "#322820",
++        ForegroundColorDisabled = "#82756B",
++        TextControlBorderColorDisabled = "#DEC1AC",
++        BorderColor = "#8A7360",
++        BorderColorPointerOver = "#C1A691",
++        SystemAccentColor = "#D19055",
++        SystemAccentColorLight1 = "#6B3B04",
++        SystemAccentColorDark1 = "#A56A32",
++        NeutralAccentColor = "#B39985",
++        NeutralAccentColorPointerOver = "#987F6C",
++        AccentColor1 = "#E19D60",
++        AccentColor1Note = "#F0AA6C",
++        AccentColor2 = "#D19055",
++        AccentColor3 = "#7E894A",
++        NoteBorderColor = "#B3763E",
++        NoteBorderColorPressed = "#6B3B04",
++        TickLineColor = "#DEC1AC",
++        BarNumberColor = "#574332",
++        FinalPitchColor = "#A56A32",
++        TrackBackgroundAltColor = "#FFEEE2",
++        WarningColor = "#FFF4CE",
++        ToolbarCheckedHoverColor = "#F1DFD3",
++        ToolTipForegroundColor = "#231A13",
++        WorkspaceCanvasColor = "#F4E2D6",
++        WorkspaceCardColor = "#FFF8F5",
++        WorkspaceElevatedSurfaceColor = "#F7E5D9",
++        MutedIconColor = "#8A7360",
++        PianoRollWaveformPeakColor = "#59999999",
++        PianoRollToolbarStripColor = "#271E17",
++        PianoRollToolbarButtonHoverColor = "#3D332B",
++        PianoRollTimelineStripColor = "#EBDACE",
++        AppTopBarTransportStripColor = "#F7E5D9",
++        AppTopBarTransportHoverColor = "#FFF1E8",
++        AppTopBarValueStripColor = "#EBDACE",
++        AppTopBarValueDividerColor = "#DEC1AC",
++        WhiteKeyColorLeft = "#FFFBFF",
++        WhiteKeyColorRight = "#FFFBFF",
++        WhiteKeyNameColor = "#392E27",
++        CenterKeyColorLeft = "#F0AA6C",
++        CenterKeyColorRight = "#FFD1AD",
++        CenterKeyNameColor = "#2E1500",
++        BlackKeyColorLeft = "#574332",
++        BlackKeyColorRight = "#574332",
++        BlackKeyNameColor = "#FFF8F5",
++    };
++
++    static ThemeYaml CreatePixelHazel() => new() {
++        Name = "PixelHazel",
++        IsDarkMode = true,
++        BackgroundColor = "#191D15",
++        BackgroundColorPointerOver = "#282B23",
++        TransportToolbarOffHoverColor = "#32362D",
++        BackgroundColorPressed = "#373A32",
++        BackgroundColorDisabled = "#191D15",
++        ForegroundColor = "#E7E9DD",
++        ForegroundColorPointerOver = "#F8FBEE",
++        ForegroundColorPressed = "#F8FBEE",
++        ForegroundColorDisabled = "#8F9287",
++        TextControlBorderColorDisabled = "#414938",
++        BorderColor = "#8B947F",
++        BorderColorPointerOver = "#C1CAB2",
++        SystemAccentColor = "#647F4A",
++        SystemAccentColorLight1 = "#B2D093",
++        SystemAccentColorDark1 = "#476130",
++        NeutralAccentColor = "#DDE6CE",
++        NeutralAccentColorPointerOver = "#EBF4DB",
++        AccentColor1 = "#B2D093",
++        AccentColor1Note = "#405A29",
++        AccentColor2 = "#647F4A",
++        AccentColor3 = "#8CD3D0",
++        NoteBorderColor = "#7D9962",
++        NoteBorderColorPressed = "#BFDEA0",
++        TickLineColor = "#0C0F08",
++        BarNumberColor = "#C1CAB2",
++        FinalPitchColor = "#CAF8FBEE",
++        TrackBackgroundAltColor = "#21251D",
++        WarningColor = "#4A3A12",
++        ToolbarCheckedHoverColor = "#CFD8C0",
++        ToolTipForegroundColor = "#FFFFFF",
++        WorkspaceCanvasColor = "#0F120B",
++        WorkspaceCardColor = "#191D15",
++        WorkspaceElevatedSurfaceColor = "#282B23",
++        MutedIconColor = "#8B947F",
++        PianoRollWaveformPeakColor = "#3BFFFFFF",
++        PianoRollToolbarStripColor = "#1D2119",
++        PianoRollToolbarButtonHoverColor = "#32362D",
++        PianoRollTimelineStripColor = "#151911",
++        AppTopBarTransportStripColor = "#282B23",
++        AppTopBarTransportHoverColor = "#373A32",
++        AppTopBarValueStripColor = "#1D2119",
++        AppTopBarValueDividerColor = "#414938",
++        WhiteKeyColorLeft = "#C1CAB2",
++        WhiteKeyColorRight = "#DDE6CE",
++        WhiteKeyNameColor = "#191D15",
++        CenterKeyColorLeft = "#97B47A",
++        CenterKeyColorRight = "#BFDEA0",
++        CenterKeyNameColor = "#1F3609",
++        BlackKeyColorLeft = "Transparent",
++        BlackKeyColorRight = "Transparent",
++        BlackKeyNameColor = "#EFF2E5",
++    };
++
++    static ThemeYaml CreatePixelRose() => new() {
++        Name = "PixelRose",
++        IsDarkMode = false,
++        BackgroundColor = "#FFF8F7",
++        BackgroundColorPointerOver = "#FFE9EA",
++        TransportToolbarOffHoverColor = "#FFECEE",
++        BackgroundColorPressed = "#F3DDDF",
++        BackgroundColorDisabled = "#EBD5D7",
++        ForegroundColor = "#24191A",
++        ForegroundColorPointerOver = "#24191A",
++        ForegroundColorPressed = "#332728",
++        ForegroundColorDisabled = "#847375",
++        TextControlBorderColorDisabled = "#E1BEC2",
++        BorderColor = "#8D7073",
++        BorderColorPointerOver = "#C4A3A7",
++        SystemAccentColor = "#E67F92",
++        SystemAccentColorLight1 = "#7B2B3D",
++        SystemAccentColorDark1 = "#B75A6C",
++        NeutralAccentColor = "#B6969A",
++        NeutralAccentColorPointerOver = "#9B7C80",
++        AccentColor1 = "#F58C9F",
++        AccentColor1Note = "#FF9DAD",
++        AccentColor2 = "#E67F92",
++        AccentColor3 = "#B07747",
++        NoteBorderColor = "#C66679",
++        NoteBorderColorPressed = "#7B2B3D",
++        TickLineColor = "#E1BEC2",
++        BarNumberColor = "#594044",
++        FinalPitchColor = "#B75A6C",
++        TrackBackgroundAltColor = "#FFECEE",
++        WarningColor = "#FFF4CE",
++        ToolbarCheckedHoverColor = "#F3DDDF",
++        ToolTipForegroundColor = "#24191A",
++        WorkspaceCanvasColor = "#F6E0E2",
++        WorkspaceCardColor = "#FFF8F7",
++        WorkspaceElevatedSurfaceColor = "#F9E3E5",
++        MutedIconColor = "#8D7073",
++        PianoRollWaveformPeakColor = "#59999999",
++        PianoRollToolbarStripColor = "#281C1E",
++        PianoRollToolbarButtonHoverColor = "#3F3133",
++        PianoRollTimelineStripColor = "#EDD8DA",
++        AppTopBarTransportStripColor = "#F9E3E5",
++        AppTopBarTransportHoverColor = "#FFF0F1",
++        AppTopBarValueStripColor = "#EDD8DA",
++        AppTopBarValueDividerColor = "#E1BEC2",
++        WhiteKeyColorLeft = "#FFFBFF",
++        WhiteKeyColorRight = "#FFFBFF",
++        WhiteKeyNameColor = "#3A2D2F",
++        CenterKeyColorLeft = "#FF9DAD",
++        CenterKeyColorRight = "#FFCED4",
++        CenterKeyNameColor = "#400014",
++        BlackKeyColorLeft = "#594044",
++        BlackKeyColorRight = "#594044",
++        BlackKeyNameColor = "#FFF8F7",
++    };
++
++    static ThemeYaml CreatePixelBay() => new() {
++        Name = "PixelBay",
++        IsDarkMode = true,
++        BackgroundColor = "#121D1D",
++        BackgroundColorPointerOver = "#212C2C",
++        TransportToolbarOffHoverColor = "#2C3737",
++        BackgroundColorPressed = "#303B3B",
++        BackgroundColorDisabled = "#121D1D",
++        ForegroundColor = "#DEEBEA",
++        ForegroundColorPointerOver = "#EFFCFB",
++        ForegroundColorPressed = "#EFFCFB",
++        ForegroundColorDisabled = "#879392",
++        TextControlBorderColorDisabled = "#344B4A",
++        BorderColor = "#7D9595",
++        BorderColorPointerOver = "#B2CBCB",
++        SystemAccentColor = "#008585",
++        SystemAccentColorLight1 = "#72D6D6",
++        SystemAccentColorDark1 = "#006464",
++        NeutralAccentColor = "#CEE8E7",
++        NeutralAccentColorPointerOver = "#DCF6F5",
++        AccentColor1 = "#72D6D6",
++        AccentColor1Note = "#005C5C",
++        AccentColor2 = "#008585",
++        AccentColor3 = "#BAC4FA",
++        NoteBorderColor = "#349F9F",
++        NoteBorderColorPressed = "#81E5E4",
++        TickLineColor = "#061010",
++        BarNumberColor = "#B2CBCB",
++        FinalPitchColor = "#CAEFFCFB",
++        TrackBackgroundAltColor = "#1B2625",
++        WarningColor = "#4A3A12",
++        ToolbarCheckedHoverColor = "#C0D9D8",
++        ToolTipForegroundColor = "#FFFFFF",
++        WorkspaceCanvasColor = "#081313",
++        WorkspaceCardColor = "#121D1D",
++        WorkspaceElevatedSurfaceColor = "#212C2C",
++        MutedIconColor = "#7D9595",
++        PianoRollWaveformPeakColor = "#3BFFFFFF",
++        PianoRollToolbarStripColor = "#172221",
++        PianoRollToolbarButtonHoverColor = "#2C3737",
++        PianoRollTimelineStripColor = "#0F1A19",
++        AppTopBarTransportStripColor = "#212C2C",
++        AppTopBarTransportHoverColor = "#303B3B",
++        AppTopBarValueStripColor = "#172221",
++        AppTopBarValueDividerColor = "#344B4A",
++        WhiteKeyColorLeft = "#B2CBCB",
++        WhiteKeyColorRight = "#CEE8E7",
++        WhiteKeyNameColor = "#121D1D",
++        CenterKeyColorLeft = "#54BABA",
++        CenterKeyColorRight = "#81E5E4",
++        CenterKeyNameColor = "#003737",
++        BlackKeyColorLeft = "Transparent",
++        BlackKeyColorRight = "Transparent",
++        BlackKeyNameColor = "#E7F3F2",
++    };
++
++    static ThemeYaml CreatePixelNebula() => new() {
++        Name = "PixelNebula",
++        IsDarkMode = true,
++        BackgroundColor = "#1D1929",
++        BackgroundColorPointerOver = "#2C2838",
++        TransportToolbarOffHoverColor = "#373243",
++        BackgroundColorPressed = "#3B3748",
++        BackgroundColorDisabled = "#1D1929",
++        ForegroundColor = "#EDE5FB",
++        ForegroundColorPointerOver = "#FDF7FF",
++        ForegroundColorPressed = "#FDF7FF",
++        ForegroundColorDisabled = "#948EA2",
++        TextControlBorderColorDisabled = "#49435E",
++        BorderColor = "#948CAB",
++        BorderColorPointerOver = "#CBC2E2",
++        SystemAccentColor = "#7F64D4",
++        SystemAccentColorLight1 = "#CDBDFF",
++        SystemAccentColorDark1 = "#6045B4",
++        NeutralAccentColor = "#E8DEFF",
++        NeutralAccentColorPointerOver = "#F5EEFF",
++        AccentColor1 = "#CDBDFF",
++        AccentColor1Note = "#593DAC",
++        AccentColor2 = "#7F64D4",
++        AccentColor3 = "#FFB3B4",
++        NoteBorderColor = "#997FF0",
++        NoteBorderColorPressed = "#DACDFF",
++        TickLineColor = "#0F0C1B",
++        BarNumberColor = "#CBC2E2",
++        FinalPitchColor = "#CAFDF7FF",
++        TrackBackgroundAltColor = "#252131",
++        WarningColor = "#4A3A12",
++        ToolbarCheckedHoverColor = "#D9D0F1",
++        ToolTipForegroundColor = "#FFFFFF",
++        WorkspaceCanvasColor = "#120F1E",
++        WorkspaceCardColor = "#1D1929",
++        WorkspaceElevatedSurfaceColor = "#2C2838",
++        MutedIconColor = "#948CAB",
++        PianoRollWaveformPeakColor = "#3BFFFFFF",
++        PianoRollToolbarStripColor = "#211D2D",
++        PianoRollToolbarButtonHoverColor = "#373243",
++        PianoRollTimelineStripColor = "#191525",
++        AppTopBarTransportStripColor = "#2C2838",
++        AppTopBarTransportHoverColor = "#3B3748",
++        AppTopBarValueStripColor = "#211D2D",
++        AppTopBarValueDividerColor = "#49435E",
++        WhiteKeyColorLeft = "#CBC2E2",
++        WhiteKeyColorRight = "#E8DEFF",
++        WhiteKeyNameColor = "#1D1929",
++        CenterKeyColorLeft = "#B39CFF",
++        CenterKeyColorRight = "#DACDFF",
++        CenterKeyNameColor = "#361189",
++        BlackKeyColorLeft = "Transparent",
++        BlackKeyColorRight = "Transparent",
++        BlackKeyNameColor = "#F5EEFF",
++    };
++}
+diff --git a/OpenUtau/Controls/LunaiBokehBackground.axaml.cs b/OpenUtau/Controls/LunaiBokehBackground.axaml.cs
+index c1dfb35..ddafbe0 100644
+--- a/OpenUtau/Controls/LunaiBokehBackground.axaml.cs
++++ b/OpenUtau/Controls/LunaiBokehBackground.axaml.cs
+@@ -61,6 +61,11 @@ public partial class LunaiBokehBackground : UserControl {
+ 
+         private void StartBokeh() {
+             bokehTimer.Tick += (_, _) => {
++                // Skip the 30 fps layout/opacity churn when nobody can see it.
++                if (!IsEffectivelyVisible
++                    || TopLevel.GetTopLevel(this) is Window { WindowState: WindowState.Minimized }) {
++                    return;
++                }
+                 bokehTime += 0.033;
+                 double t = bokehTime;
+                 double w = Math.Max(Bounds.Width, 400);
+diff --git a/OpenUtau/Controls/PartControl.cs b/OpenUtau/Controls/PartControl.cs
+index 0a891f3..57c87eb 100644
+--- a/OpenUtau/Controls/PartControl.cs
++++ b/OpenUtau/Controls/PartControl.cs
+@@ -10,6 +10,7 @@
+ using Avalonia.Controls.Primitives;
+ using Avalonia.Media;
+ using Avalonia.Media.Imaging;
++using Avalonia.Media.Immutable;
+ using NWaves.Signals;
+ using OpenUtau.App;
+ using OpenUtau.Core;
+@@ -250,12 +251,12 @@ class PartControl : Control, IDisposable, IProgress<int> {
+             byte baseAlpha = showRenderProgress
+                 ? (byte)Math.Max(24, bodyAlpha / 3)
+                 : bodyAlpha;
+-            var bodyBrush = new SolidColorBrush(Color.FromArgb(bodyAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
++            var bodyBrush = new ImmutableSolidColorBrush(Color.FromArgb(bodyAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
+             var baseBrush = showRenderProgress
+-                ? new SolidColorBrush(Color.FromArgb(baseAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B))
++                ? new ImmutableSolidColorBrush(Color.FromArgb(baseAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B))
+                 : bodyBrush;
+-            var accentBrush = new SolidColorBrush(Color.FromArgb(accentAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
+-            var borderPen = new Pen(accentBrush, 1);
++            var accentBrush = new ImmutableSolidColorBrush(Color.FromArgb(accentAlpha, bodyRgb.R, bodyRgb.G, bodyRgb.B));
++            var borderPen = new ImmutablePen(accentBrush, 1);
+ 
+             const double inset = 1;
+             var outerRect = new Rect(inset, inset, Math.Max(0, Width - 2 * inset), Math.Max(0, Height - 2 * inset));
+diff --git a/OpenUtau/Strings/Strings.axaml b/OpenUtau/Strings/Strings.axaml
+index 40a3a96..137fb05 100644
+--- a/OpenUtau/Strings/Strings.axaml
++++ b/OpenUtau/Strings/Strings.axaml
+@@ -832,6 +832,14 @@ Warning: this option removes custom presets.</system:String>
+   <system:String x:Key="prefs.appearance.theme">Theme</system:String>
+   <system:String x:Key="prefs.appearance.theme.dark">Dark</system:String>
+   <system:String x:Key="prefs.appearance.theme.light">Light</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixeldark">Pixel Dark</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixellight">Pixel Light</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelobsidian">Obsidian</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelporcelain">Porcelain</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelhazel">Hazel</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelrose">Rose Quartz</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelbay">Bay</system:String>
++  <system:String x:Key="prefs.appearance.theme.name.pixelnebula">Nebula</system:String>
+   <system:String x:Key="prefs.appearance.trackcolor">Use track color in UI</system:String>
+   <system:String x:Key="prefs.appearance.uiscale">UI Scale</system:String>
+   <system:String x:Key="prefs.cache">Cache</system:String>
+diff --git a/OpenUtau/Styles/Styles.axaml b/OpenUtau/Styles/Styles.axaml
+index 083063e..93a82b5 100644
+--- a/OpenUtau/Styles/Styles.axaml
++++ b/OpenUtau/Styles/Styles.axaml
+@@ -3,9 +3,9 @@
+         xmlns:vm="using:OpenUtau.App.ViewModels">
+   <Style Selector="Control">
+     <Style.Resources>
+-      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
++      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+       <!-- Match singer flyout / modern iOS-style overlays (rounded chrome + inset pill items). -->
+-      <CornerRadius x:Key="OverlayCornerRadius">6</CornerRadius>
++      <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+       <x:Double x:Key="MenuFlyoutThemeMinHeight">20</x:Double>
+       <!-- Fluent templates ignore MenuFlyoutPresenter.Padding: File menu uses
+            FlyoutBorderThemePadding, nested MenuItem popups use MenuFlyoutPresenterThemePadding,
+@@ -54,7 +54,7 @@
+                    MenuFlyoutPresenter MenuItem /template/ Border#PART_LayoutRoot,
+                    MenuItem MenuItem /template/ Border#PART_LayoutRoot,
+                    Popup MenuItem /template/ Border#PART_LayoutRoot">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+     <Setter Property="Margin" Value="0,1"/>
+   </Style>
+   <Style Selector="ContextMenu MenuItem:selected /template/ Border#PART_LayoutRoot,
+@@ -65,7 +65,7 @@
+                    MenuItem MenuItem:pointerover /template/ Border#PART_LayoutRoot,
+                    Popup MenuItem:selected /template/ Border#PART_LayoutRoot,
+                    Popup MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+   </Style>
+   <Style Selector="ContextMenu">
+     <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
+@@ -175,7 +175,7 @@
+     <Setter Property="FontSize" Value="12"/>
+   </Style>
+   <Style Selector="TextBox">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="8"/>
+     <Setter Property="MinHeight" Value="20"/>
+     <Setter Property="Height" Value="20"/>
+     <Setter Property="Padding" Value="4,1"/>
+@@ -190,7 +190,7 @@
+   </Style>
+ 
+   <Style Selector="Button">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+     <Setter Property="BorderThickness" Value="0"/>
+     <Setter Property="BorderBrush" Value="Transparent"/>
+     <Setter Property="FontSize" Value="12"/>
+@@ -233,7 +233,7 @@
+   <!-- Dialog primary (OK): matches checked checkbox (accent / white+black hover / dark press) -->
+   <Style Selector="Button.dialogPrimary">
+     <Setter Property="Background" Value="{DynamicResource SelectedTrackAccentBrush}"/>
+-    <Setter Property="Foreground" Value="{DynamicResource NeutralAccentBrush}"/>
++    <Setter Property="Foreground" Value="{DynamicResource ToolbarToolIconOnAccentBrush}"/>
+     <Setter Property="Template">
+       <ControlTemplate>
+         <ContentPresenter x:Name="PART_ContentPresenter"
+@@ -279,11 +279,11 @@
+   </Style>
+   <Style Selector="Button.iconButton:pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+     <Setter Property="Background" Value="{DynamicResource TransportToolbarOffHoverBrush}"/>
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+   </Style>
+   <Style Selector="Button.iconButton:pressed:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+     <Setter Property="Background" Value="{DynamicResource AppTopBarTransportHoverBrush}"/>
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+   </Style>
+   <Style Selector="Button.iconButton:disabled">
+     <Setter Property="Opacity" Value="0.45"/>
+@@ -292,7 +292,7 @@
+     <Setter Property="RenderTransform" Value="scale(1)"/>
+   </Style>
+   <Style Selector="Button.clear">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+     <Setter Property="BorderThickness" Value="0"/>
+     <Setter Property="FontSize" Value="12"/>
+     <Setter Property="Height" Value="20"/>
+@@ -331,7 +331,7 @@
+   <Style Selector="Button.clear.trackAdderChip:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+           Button.clear.trackAdderChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+     <Setter Property="Background" Value="{DynamicResource WorkspaceCardBrush}"/>
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+   </Style>  <Style Selector="Button.clear.trackHeaderTextButton">
+     <Setter Property="CornerRadius" Value="4" />
+   </Style>
+@@ -345,7 +345,7 @@
+   </Style>
+ 
+   <Style Selector="Button.transportChrome">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="12"/>
+     <Setter Property="Background" Value="Transparent"/>
+     <Setter Property="BorderThickness" Value="0"/>
+   </Style>
+@@ -357,7 +357,7 @@
+   </Style>
+ 
+   <Style Selector="ToggleButton.normal">
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="10"/>
+     <Setter Property="BorderThickness" Value="0"/>
+     <Setter Property="FontSize" Value="12"/>
+     <Setter Property="Height" Value="20"/>
+@@ -386,7 +386,7 @@
+ 
+   <Style Selector="ToggleButton.toolbar">
+     <Setter Property="Foreground" Value="{DynamicResource ToolTipForegroundBrush}"/>
+-    <Setter Property="CornerRadius" Value="6"/>
++    <Setter Property="CornerRadius" Value="10"/>
+     <Setter Property="BorderThickness" Value="0"/>
+     <Setter Property="FontSize" Value="12"/>
+     <Setter Property="Height" Value="20"/>
+diff --git a/OpenUtau/Views/ThemePickerControl.axaml b/OpenUtau/Views/ThemePickerControl.axaml
+index fb5df21..49413c9 100644
+--- a/OpenUtau/Views/ThemePickerControl.axaml
++++ b/OpenUtau/Views/ThemePickerControl.axaml
+@@ -11,7 +11,7 @@
+       <Setter Property="Width" Value="60"/>
+       <Setter Property="Padding" Value="4"/>
+       <Setter Property="Margin" Value="0,0,4,4"/>
+-      <Setter Property="CornerRadius" Value="6"/>
++      <Setter Property="CornerRadius" Value="12"/>
+       <Setter Property="BorderThickness" Value="1"/>
+       <Setter Property="BorderBrush" Value="Transparent"/>
+       <Setter Property="Background" Value="Transparent"/>
+@@ -52,7 +52,7 @@
+     </Style>
+     <Style Selector="Border.themePreviewStrip">
+       <Setter Property="Height" Value="34"/>
+-      <Setter Property="CornerRadius" Value="6"/>
++      <Setter Property="CornerRadius" Value="12"/>
+       <Setter Property="ClipToBounds" Value="True"/>
+     </Style>
+     <Style Selector="TextBlock.themePickerTileLabel">
