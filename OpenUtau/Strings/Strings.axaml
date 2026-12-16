@@ -832,6 +832,14 @@ Warning: this option removes custom presets.</system:String>
   <system:String x:Key="prefs.appearance.theme">Theme</system:String>
   <system:String x:Key="prefs.appearance.theme.dark">Dark</system:String>
   <system:String x:Key="prefs.appearance.theme.light">Light</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixeldark">Pixel Dark</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixellight">Pixel Light</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelobsidian">Obsidian</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelporcelain">Porcelain</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelhazel">Hazel</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelrose">Rose Quartz</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelbay">Bay</system:String>
+  <system:String x:Key="prefs.appearance.theme.name.pixelnebula">Nebula</system:String>
   <system:String x:Key="prefs.appearance.trackcolor">Use track color in UI</system:String>
   <system:String x:Key="prefs.appearance.uiscale">UI Scale</system:String>
   <system:String x:Key="prefs.cache">Cache</system:String>

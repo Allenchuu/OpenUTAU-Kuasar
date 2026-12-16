@@ -340,7 +340,7 @@ namespace OpenUtau.Core.Util {
             public bool AutosaveInPlace = false;
             public int AutosaveIntervalSec = 30;
             public bool DeleteAutoSaveOnClose = false;
-            public string ThemeName = "Dark";
+            public string ThemeName = "PixelDark";
             public string UiFontPath = string.Empty;
             public string UiFontFamily = string.Empty;
             public bool UseUiFontForNotes = false;

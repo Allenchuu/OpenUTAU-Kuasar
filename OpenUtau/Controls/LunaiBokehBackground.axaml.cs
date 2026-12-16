@@ -61,6 +61,11 @@ namespace OpenUtau.App.Controls {
 
         private void StartBokeh() {
             bokehTimer.Tick += (_, _) => {
+                // Skip the 30 fps layout/opacity churn when nobody can see it.
+                if (!IsEffectivelyVisible
+                    || TopLevel.GetTopLevel(this) is Window { WindowState: WindowState.Minimized }) {
+                    return;
+                }
                 bokehTime += 0.033;
                 double t = bokehTime;
                 double w = Math.Max(Bounds.Width, 400);
