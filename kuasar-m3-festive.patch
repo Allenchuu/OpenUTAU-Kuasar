@@ -1,0 +1,212 @@
+diff --git a/OpenUtau/App.axaml b/OpenUtau/App.axaml
+index de9a26b..ddadc9a 100644
+--- a/OpenUtau/App.axaml
++++ b/OpenUtau/App.axaml
+@@ -69,6 +69,7 @@
+     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+     <StyleInclude Source="/Styles/Styles.axaml"/>
+     <StyleInclude Source="/Styles/WorkspaceSectionExpanderStyles.axaml"/>
++    <StyleInclude Source="/Styles/M3Motion.axaml"/>
+   </Application.Styles>
+   <NativeMenu.Menu>
+     <NativeMenu/>
+diff --git a/OpenUtau/Colors/PixelThemes.cs b/OpenUtau/Colors/PixelThemes.cs
+index 854704f..87bb0da 100644
+--- a/OpenUtau/Colors/PixelThemes.cs
++++ b/OpenUtau/Colors/PixelThemes.cs
+@@ -16,6 +16,10 @@ public static class PixelThemes {
+         "PixelRose",
+         "PixelBay",
+         "PixelNebula",
++        "PixelHolly",
++        "PixelCandyCane",
++        "PixelFrost",
++        "PixelAurora",
+     ];
+ 
+     public static bool TryCreate(string? name, out ThemeYaml yaml) {
+@@ -28,11 +32,37 @@ public static class PixelThemes {
+             "PixelRose" => CreatePixelRose(),
+             "PixelBay" => CreatePixelBay(),
+             "PixelNebula" => CreatePixelNebula(),
++            // Name, base, accent, strong, deep, tertiary, canvas, card, raised
++            "PixelHolly" => Recolor(CreatePixelDark(), "PixelHolly", "#FFB4AB", "#C0392F", "#8C1D18", "#A5D6A7", "#0C130E", "#15201A", "#223029"),
++            "PixelCandyCane" => Recolor(CreatePixelLight(), "PixelCandyCane", "#B3261E", "#C8423A", "#8C1D18", "#2E6B3F", "#FCEAE8", "#FFF8F7", "#FFDAD6"),
++            "PixelFrost" => Recolor(CreatePixelDark(), "PixelFrost", "#A6E3FF", "#2F86AD", "#004D68", "#D5E6FF", "#0A1216", "#121D23", "#1F2D35"),
++            "PixelAurora" => Recolor(CreatePixelDark(), "PixelAurora", "#7FF0C6", "#1E9C77", "#00513C", "#D2BCFF", "#0B0F1A", "#141927", "#222A3C"),
+             _ => null!,
+         };
+         return yaml != null;
+     }
+ 
++    static ThemeYaml Recolor(ThemeYaml t, string name, string accent, string strong,
++            string deep, string tertiary, string canvas, string card, string raised) {
++        t.Name = name;
++        t.SystemAccentColor = t.AccentColor2 = strong;
++        t.SystemAccentColorLight1 = t.AccentColor1 = accent;
++        t.SystemAccentColorDark1 = t.AccentColor1Note = deep;
++        t.NoteBorderColor = strong;
++        t.NoteBorderColorPressed = accent;
++        t.AccentColor3 = tertiary;
++        t.CenterKeyColorLeft = strong;
++        t.CenterKeyColorRight = accent;
++        t.CenterKeyNameColor = t.IsDarkMode ? canvas : "#FFFFFF";
++        t.WorkspaceCanvasColor = canvas;
++        t.BackgroundColor = t.BackgroundColorDisabled = t.WorkspaceCardColor = card;
++        t.PianoRollToolbarStripColor = t.AppTopBarValueStripColor = card;
++        t.TrackBackgroundAltColor = t.PianoRollTimelineStripColor = canvas;
++        t.WorkspaceElevatedSurfaceColor = t.AppTopBarTransportStripColor = raised;
++        t.BackgroundColorPointerOver = raised;
++        return t;
++    }
++
+     static ThemeYaml CreatePixelDark() => new() {
+         Name = "PixelDark",
+         IsDarkMode = true,
+diff --git a/OpenUtau/Controls/SnowOverlay.cs b/OpenUtau/Controls/SnowOverlay.cs
+new file mode 100644
+index 0000000..62a352b
+--- /dev/null
++++ b/OpenUtau/Controls/SnowOverlay.cs
+@@ -0,0 +1,64 @@
++using System;
++using Avalonia;
++using Avalonia.Controls;
++using Avalonia.Media;
++using Avalonia.Threading;
++
++namespace OpenUtau.App.Controls {
++    /// <summary>Falling snow, drawn only while a festive theme is active.</summary>
++    public class SnowOverlay : Control {
++        private readonly (double x, double y, double r, double speed, double phase)[] flakes;
++        private readonly DispatcherTimer timer;
++        private double time;
++
++        public SnowOverlay() {
++            IsHitTestVisible = false;
++            var random = new Random();
++            flakes = new (double, double, double, double, double)[90];
++            for (int i = 0; i < flakes.Length; i++) {
++                double r = 1 + random.NextDouble() * 2.5;
++                flakes[i] = (random.NextDouble(), random.NextDouble(), r,
++                    0.01 + r * 0.012, random.NextDouble() * Math.PI * 2);
++            }
++            bool wasSnowing = false;
++            timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
++            timer.Tick += (_, _) => {
++                bool snowing = IsSnowing();
++                if (snowing) {
++                    time += 0.04;
++                }
++                if (snowing || wasSnowing) {
++                    InvalidateVisual();
++                }
++                wasSnowing = snowing;
++            };
++        }
++
++        private static bool IsSnowing() => Core.Util.Preferences.Default.ThemeName
++            is "PixelHolly" or "PixelCandyCane" or "PixelFrost";
++
++        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
++            base.OnAttachedToVisualTree(e);
++            timer.Start();
++        }
++
++        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
++            timer.Stop();
++            base.OnDetachedFromVisualTree(e);
++        }
++
++        public override void Render(DrawingContext context) {
++            if (!IsSnowing()) {
++                return;
++            }
++            var color = Core.Util.Preferences.Default.ThemeName == "PixelCandyCane"
++                ? Color.FromArgb(150, 110, 150, 200) : Color.FromArgb(170, 255, 255, 255);
++            var brush = new SolidColorBrush(color);
++            foreach (var f in flakes) {
++                double x = f.x * Bounds.Width + Math.Sin(time + f.phase) * 12;
++                double y = (f.y + time * f.speed) % 1.0 * Bounds.Height;
++                context.DrawEllipse(brush, null, new Point(x, y), f.r, f.r);
++            }
++        }
++    }
++}
+diff --git a/OpenUtau/Styles/M3Motion.axaml b/OpenUtau/Styles/M3Motion.axaml
+new file mode 100644
+index 0000000..3824a13
+--- /dev/null
++++ b/OpenUtau/Styles/M3Motion.axaml
+@@ -0,0 +1,47 @@
++<Styles xmlns="https://github.com/avaloniaui"
++        xmlns:c="using:OpenUtau.App.Controls"
++        xmlns:v="using:OpenUtau.App.Views">
++  <!-- Material 3 shape and motion -->
++  <Style Selector="Button">
++    <Setter Property="CornerRadius" Value="20"/>
++    <Setter Property="RenderTransform" Value="scale(1)"/>
++    <Setter Property="Transitions">
++      <Transitions>
++        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="BackEaseOut"/>
++        <CornerRadiusTransition Property="CornerRadius" Duration="0:0:0.2" Easing="CubicEaseOut"/>
++      </Transitions>
++    </Setter>
++  </Style>
++  <Style Selector="Button:pressed">
++    <Setter Property="CornerRadius" Value="8"/>
++    <Setter Property="RenderTransform" Value="scale(0.93)"/>
++  </Style>
++  <Style Selector="TextBox, ComboBox">
++    <Setter Property="CornerRadius" Value="12"/>
++  </Style>
++  <!-- Entrances: app window, added tracks, singer picker -->
++  <Style Selector="v|MainWindow /template/ ContentPresenter#PART_ContentPresenter">
++    <Style.Animations>
++      <Animation Duration="0:0:0.5" Easing="CubicEaseOut" FillMode="Backward">
++        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="ScaleTransform.ScaleY" Value="0.97"/></KeyFrame>
++        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="ScaleTransform.ScaleY" Value="1"/></KeyFrame>
++      </Animation>
++    </Style.Animations>
++  </Style>
++  <Style Selector="c|TrackHeader">
++    <Style.Animations>
++      <Animation Duration="0:0:0.35" Easing="CubicEaseOut" FillMode="Backward">
++        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.X" Value="-48"/></KeyFrame>
++        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.X" Value="0"/></KeyFrame>
++      </Animation>
++    </Style.Animations>
++  </Style>
++  <Style Selector="c|SingerFlyout">
++    <Style.Animations>
++      <Animation Duration="0:0:0.3" Easing="CubicEaseOut" FillMode="Backward">
++        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.Y" Value="16"/></KeyFrame>
++        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
++      </Animation>
++    </Style.Animations>
++  </Style>
++</Styles>
+diff --git a/OpenUtau/Views/MainWindow.axaml b/OpenUtau/Views/MainWindow.axaml
+index 05b8553..9a547df 100644
+--- a/OpenUtau/Views/MainWindow.axaml
++++ b/OpenUtau/Views/MainWindow.axaml
+@@ -624,5 +624,6 @@
+         </Grid>
+       </Carousel>
+     </Grid>
++    <c:SnowOverlay/>
+   </Grid>
+ </Window>
+\ No newline at end of file
+diff --git a/OpenUtau/Views/SplashWindow.axaml b/OpenUtau/Views/SplashWindow.axaml
+index 7e61a9c..f8e9640 100644
+--- a/OpenUtau/Views/SplashWindow.axaml
++++ b/OpenUtau/Views/SplashWindow.axaml
+@@ -16,6 +16,7 @@
+   <Grid ClipToBounds="True">
+     <c:LunaiBokehBackground/>
+     <c:LunaiBrandBanner/>
++    <c:SnowOverlay/>
+     <TextBlock x:Name="StatusText"
+                Margin="16,0,16,18"
+                VerticalAlignment="Bottom"
